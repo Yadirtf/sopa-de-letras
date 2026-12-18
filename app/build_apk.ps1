@@ -1,5 +1,5 @@
 param(
-  # Dominio del Worker de Cloudflare, p. ej. https://wordhive.tu-cuenta.workers.dev
+  # Dominio del Worker de Cloudflare, p. ej. https://creathorx.tu-subdominio.workers.dev
   [Parameter(Mandatory = $true)][string]$PublicUrl
 )
 

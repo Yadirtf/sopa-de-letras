@@ -4,7 +4,7 @@
 // Documentacion: https://developers.cloudflare.com/workers/wrangler/configuration/
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "wordhive",
+  "name": "creathorx",
   "main": "src/platform/cloudflare/worker.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],

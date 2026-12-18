@@ -8,7 +8,7 @@
 # versión se instala encima de la anterior sin desinstalar):
 #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
 # Variable del repo (Settings → Secrets and variables → Actions → Variables):
-#   PUBLIC_URL = dominio del Worker de Cloudflare, p. ej. https://wordhive.tu-cuenta.workers.dev
+#   PUBLIC_URL = dominio del Worker de Cloudflare, p. ej. https://creathorx.tu-subdominio.workers.dev
 #   (API_URL y SOCKET_URL siguen funcionando si quieres apuntar a otro servidor).
 #
 # Secreto opcional para avisos push con la app cerrada (Firebase Cloud Messaging):

@@ -2,7 +2,7 @@
  * Prueba de humo de punta a punta contra un WordHive corriendo (local con
  * `npm run dev` o ya desplegado en Cloudflare):
  *
- *   BASE_URL=https://wordhive.<tu-subdominio>.workers.dev npm run test:e2e
+ *   BASE_URL=https://creathorx.<tu-subdominio>.workers.dev npm run test:e2e
  *
  * Registra dos jugadores, crea una sopa y una sala, juega una partida
  * completa por socket, prueba amistad + avisos y entra a una batalla.

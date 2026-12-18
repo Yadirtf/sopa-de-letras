@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 abstract class ApiEndpoints {
   static const String _envApiUrl = String.fromEnvironment('API_URL');
   static const String _envSocketUrl = String.fromEnvironment('SOCKET_URL');
-  // Dominio del Worker de Cloudflare (p. ej. https://wordhive.tu-cuenta.workers.dev).
+  // Dominio del Worker de Cloudflare (p. ej. https://creathorx.tu-subdominio.workers.dev).
   static const String _envPublicUrl = String.fromEnvironment('PUBLIC_URL');
 
   /// Servidor de WordHive. En la web es el mismo dominio desde el que se abrió

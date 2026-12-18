@@ -14,7 +14,7 @@ sesiones y batallas en curso. Los datos permanentes (usuarios, sopas,
 amigos, avisos, resultados) van a **MongoDB Atlas M0** (gratis).
 
 ```
-Navegador / APK ──► Worker "wordhive" ──► archivos estáticos (/, /jugar/)
+Navegador / APK ──► Worker "creathorx" ──► archivos estáticos (/, /jugar/)
                          │
                          └─► Durable Object WordHiveHub ──► MongoDB Atlas
                               (API, WebSockets, SQLite)
@@ -37,7 +37,8 @@ Cada `push` a `main` publica todo con GitHub Actions (`.github/workflows/deploy-
 1. Crea una cuenta en [dash.cloudflare.com](https://dash.cloudflare.com). El plan **Free** basta.
 2. **Account ID**: en *Workers & Pages* aparece a la derecha ("Account ID"). Es **`CLOUDFLARE_ACCOUNT_ID`**.
 3. **API Token**: *My Profile → API Tokens → Create Token → plantilla "Edit Cloudflare Workers"* → *Account Resources: tu cuenta* → *Zone Resources: All zones* → crear. Copia el token: es **`CLOUDFLARE_API_TOKEN`** (solo se muestra una vez).
-4. Abre una vez *Workers & Pages* para que Cloudflare te asigne el subdominio `TU-CUENTA.workers.dev`.
+4. Abre una vez *Workers & Pages* para que Cloudflare te asigne el subdominio. La dirección queda `https://creathorx.TU-SUBDOMINIO.workers.dev` (el Worker se llama `creathorx`). El subdominio se cambia en *Workers & Pages → Account details → Subdomain* (lápiz); cámbialo **antes** del primer despliegue, porque la APK guarda la dirección.
+5. Opcional, dirección propia (p. ej. `creathorx.com`): compra o agrega el dominio en Cloudflare y en *Workers & Pages → creathorx → Settings → Domains & Routes → Add → Custom domain*. Luego pon esa dirección en la variable `PUBLIC_URL`.
 
 ## 3. GitHub (secretos y variables)
 
@@ -61,7 +62,7 @@ En el repositorio: *Settings → Secrets and variables → Actions*.
 
 | Nombre | Valor |
 |--------|-------|
-| `PUBLIC_URL` | La dirección del Worker, p. ej. `https://wordhive.TU-CUENTA.workers.dev` (sale en el resumen del primer despliegue). La APK la usa para saber a qué servidor conectarse |
+| `PUBLIC_URL` | La dirección del Worker, p. ej. `https://creathorx.TU-SUBDOMINIO.workers.dev` (sale en el resumen del primer despliegue). La APK la usa para saber a qué servidor conectarse |
 
 ## 4. Publicar
 
@@ -69,7 +70,7 @@ En el repositorio: *Settings → Secrets and variables → Actions*.
 - Manual: *Actions → Deploy Cloudflare → Run workflow*.
 
 Al terminar, el resumen del job muestra la dirección y el resultado de `/health`.
-Abre `https://wordhive.TU-CUENTA.workers.dev/health`: debe decir `"database": "ok"`.
+Abre `https://creathorx.TU-SUBDOMINIO.workers.dev/health`: debe decir `"database": "ok"`.
 
 **En local** (necesitas Node 22 y una MongoDB, por ejemplo la de Atlas):
 
@@ -102,8 +103,8 @@ Solo si la base de Render sigue viva y quieres conservar usuarios y sopas:
 GitHub Actions compila la APK en cada `push` a `main` y la publica en *Releases → latest*.
 Usa la variable `PUBLIC_URL` para saber a qué servidor conectarse.
 
-En local: `cd app && flutter build apk --release --dart-define=PUBLIC_URL=https://wordhive.TU-CUENTA.workers.dev`
-(o `.\build_apk.ps1 -PublicUrl https://wordhive.TU-CUENTA.workers.dev` en PowerShell).
+En local: `cd app && flutter build apk --release --dart-define=PUBLIC_URL=https://creathorx.TU-SUBDOMINIO.workers.dev`
+(o `.\build_apk.ps1 -PublicUrl https://creathorx.TU-SUBDOMINIO.workers.dev` en PowerShell).
 
 ## 8. Límites del plan gratuito (de sobra para empezar)
 
