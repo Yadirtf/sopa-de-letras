@@ -1,15 +1,15 @@
-import { FastifyInstance } from "fastify";
+import { HttpRouter } from "../server/http.types";
 import { AuthController } from "../controllers/auth.controller";
 
 export async function authRoutes(
-  fastify: FastifyInstance,
+  app: HttpRouter,
   options: { authController: AuthController }
 ) {
   const { authController } = options;
 
-  fastify.post("/register", authController.register);
-  fastify.post("/login", authController.login);
-  fastify.post("/guest", authController.guestLogin);
-  fastify.post("/forgot-pin", authController.forgotPin);
-  fastify.post("/reset-pin", authController.resetPin);
+  app.post("/register", authController.register);
+  app.post("/login", authController.login);
+  app.post("/guest", authController.guestLogin);
+  app.post("/forgot-pin", authController.forgotPin);
+  app.post("/reset-pin", authController.resetPin);
 }

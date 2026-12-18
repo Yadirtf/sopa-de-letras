@@ -1,4 +1,4 @@
-import { Server } from "socket.io";
+import { Server } from "./realtime/realtime.server";
 import { IRealtimeGateway } from "../../domain/services/realtime-gateway.interface";
 
 /** Canal privado de cada usuario: todas sus pestañas/dispositivos se unen aqui. */

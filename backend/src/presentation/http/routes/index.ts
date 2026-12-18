@@ -1,13 +1,13 @@
-import { FastifyInstance } from "fastify";
-import { prismaClient } from "../../../infrastructure/database/prisma/prisma.client";
-import { redisClient } from "../../../infrastructure/cache/redis.client";
-import { PrismaUserRepository } from "../../../infrastructure/database/repositories/prisma-user.repository";
-import { PrismaWordSearchRepository } from "../../../infrastructure/database/repositories/prisma-word-search.repository";
+import { HttpRouter } from "../server/http.types";
+import { MongoConnection } from "../../../infrastructure/database/mongo/mongo.connection";
+import { KeyValueStore } from "../../../infrastructure/cache/key-value-store";
+import { MongoUserRepository } from "../../../infrastructure/database/repositories/mongo-user.repository";
+import { MongoWordSearchRepository } from "../../../infrastructure/database/repositories/mongo-word-search.repository";
 import { BcryptHashService } from "../../../infrastructure/security/bcrypt-hash.service";
 import { JwtTokenService } from "../../../infrastructure/security/jwt-token.service";
-import { RedisSessionCache } from "../../../infrastructure/cache/redis-session.cache";
-import { RedisCatalogCache } from "../../../infrastructure/cache/redis-catalog.cache";
-import { NodemailerMailService } from "../../../infrastructure/mail/nodemailer-mail.service";
+import { KvSessionCache } from "../../../infrastructure/cache/kv-session.cache";
+import { KvCatalogCache } from "../../../infrastructure/cache/kv-catalog.cache";
+import { SmtpMailService } from "../../../infrastructure/mail/smtp-mail.service";
 import { WordSearchGeneratorService } from "../../../domain/services/word-search-generator.service";
 import { RegisterUserUseCase } from "../../../application/use-cases/register-user.use-case";
 import { LoginUserUseCase } from "../../../application/use-cases/login-user.use-case";
@@ -39,27 +39,30 @@ import { createCategoryContainer } from "../../di/category.container";
 import { categoryRoutes } from "./category.routes";
 import { friendsRoutes } from "./friends.routes";
 import { notificationsRoutes } from "./notifications.routes";
-import { env } from "../../../config/env";
-import { createPushSender } from "../../../infrastructure/push/fcm-push.sender";
-import { configureRoomLinks } from "../../../application/common/room-links";
+import { Env } from "../../../config/env";
+import { IPushSender } from "../../../domain/services/push-sender.interface";
 import { createBattleModule } from "../../../games/battle/battle.module";
 
-export async function registerRoutes(fastify: FastifyInstance) {
+export interface AppDependencies {
+  mongo: MongoConnection;
+  kv: KeyValueStore;
+  env: Env;
+  pushSender: IPushSender;
+}
+
+/** Raiz de composicion: crea repositorios, casos de uso y controladores y registra las rutas. */
+export async function registerRoutes(app: HttpRouter, deps: AppDependencies) {
+  const { mongo, kv, env, pushSender } = deps;
   // Repositorios e infraestructura
-  const userRepo = new PrismaUserRepository(prismaClient);
-  const wordSearchRepo = new PrismaWordSearchRepository(prismaClient);
+  const userRepo = new MongoUserRepository(mongo);
+  const wordSearchRepo = new MongoWordSearchRepository(mongo);
   const hashService = new BcryptHashService();
   const tokenService = new JwtTokenService(env.JWT_SECRET, env.JWT_ACCESS_EXPIRY, env.JWT_REFRESH_EXPIRY);
-  const sessionCache = new RedisSessionCache(redisClient);
-  const catalogCache = new RedisCatalogCache(redisClient);
+  const sessionCache = new KvSessionCache(kv);
+  const catalogCache = new KvCatalogCache(kv);
   const generatorService = new WordSearchGeneratorService();
-  const mailService = new NodemailerMailService({
-    host: env.SMTP_HOST,
-    port: env.SMTP_PORT,
-    user: env.SMTP_USER,
-    pass: env.SMTP_PASS,
-    from: env.SMTP_FROM,
-  });
+  const smtp = { host: env.SMTP_HOST, port: env.SMTP_PORT, user: env.SMTP_USER, pass: env.SMTP_PASS, from: env.SMTP_FROM };
+  const mailService = new SmtpMailService(smtp);
 
   // Casos de uso
   const registerUseCase = new RegisterUserUseCase(userRepo, hashService, tokenService, mailService, sessionCache);
@@ -92,45 +95,43 @@ export async function registerRoutes(fastify: FastifyInstance) {
   const authMiddleware = createAuthMiddleware(tokenService, sessionCache);
 
   // Social Container (Épica 5: Amigos, Presencia, Invitaciones y Notificaciones)
-  configureRoomLinks(env.PLAY_URL);
-  const pushSender = createPushSender(env.FIREBASE_SERVICE_ACCOUNT, env.PLAY_URL);
   const socialContainer = createSocialContainer({
-    prisma: prismaClient,
-    redis: redisClient,
+    mongo,
+    kv,
     tokenService,
     sessionCache,
     pushSender,
   });
 
   // Room Container (Épica 4: Multijugador Realtime)
-  const roomContainer = createRoomContainer(prismaClient, redisClient, socialContainer);
+  const roomContainer = createRoomContainer(mongo, kv, socialContainer);
 
   // Registro de rutas con prefijo de API v1
-  await fastify.register(authRoutes, { prefix: "/api/v1/auth", authController });
-  await fastify.register(userRoutes, { prefix: "/api/v1/users", userController, authMiddleware });
-  await fastify.register(wordSearchRoutes, {
+  await app.register(authRoutes, { prefix: "/api/v1/auth", authController });
+  await app.register(userRoutes, { prefix: "/api/v1/users", userController, authMiddleware });
+  await app.register(wordSearchRoutes, {
     prefix: "/api/v1/word-searches",
     catalogController,
     editorController,
     authMiddleware,
   });
-  await fastify.register(categoryRoutes, {
+  await app.register(categoryRoutes, {
     prefix: "/api/v1/categories",
-    categoryController: createCategoryContainer(prismaClient).categoryController,
+    categoryController: createCategoryContainer(mongo).categoryController,
     authMiddleware,
   });
-  await fastify.register(roomRoutes, {
+  await app.register(roomRoutes, {
     prefix: "/api/v1/rooms",
     roomController: roomContainer.roomController,
     authMiddleware,
   });
 
-  await fastify.register(friendsRoutes, {
+  await app.register(friendsRoutes, {
     prefix: "/api/v1/friends",
     friendsController: socialContainer.friendsController,
     authMiddleware,
   });
-  await fastify.register(notificationsRoutes, {
+  await app.register(notificationsRoutes, {
     prefix: "/api/v1/notifications",
     notificationsController: socialContainer.notificationsController,
     authMiddleware,
@@ -138,13 +139,12 @@ export async function registerRoutes(fastify: FastifyInstance) {
 
   // Segundo juego: modulo aparte con sus rutas y su propio socket (/battle).
   const presence = socialContainer.socketBindings.roomLifecycle;
-  const battleModule = createBattleModule({ prisma: prismaClient, redis: redisClient, tokenService, sessionCache, presence });
+  const battleModule = createBattleModule({ mongo, kv, tokenService, sessionCache, presence });
   socialContainer.bindBattleReader(battleModule.roomReader);
-  await battleModule.registerRoutes(fastify, authMiddleware);
+  await battleModule.registerRoutes(app, authMiddleware);
 
   return {
     socketDispatcher: roomContainer.socketDispatcher,
     attachGameSockets: battleModule.attachSocket,
-    pushEnabled: pushSender.enabled,
   };
 }

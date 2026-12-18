@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { RoomManagerService } from "../../../src/application/services/room-manager.service";
 import { RoomLifecycleService, RoomFlowError } from "../../../src/application/services/room-lifecycle.service";
-import { RedisRoomCache, CachedRoomState } from "../../../src/infrastructure/cache/redis-room.cache";
+import { KvRoomCache, CachedRoomState } from "../../../src/infrastructure/cache/kv-room.cache";
 
 /** Redis falso que serializa como el real: cada get() devuelve una copia nueva. */
 function fakeRedis() {
@@ -23,12 +23,12 @@ function baseRoom(): CachedRoomState {
 }
 
 describe("Flujo del lobby (listo e iniciar)", () => {
-  let cache: RedisRoomCache;
+  let cache: KvRoomCache;
   let manager: RoomManagerService;
   let lifecycle: RoomLifecycleService;
 
   beforeEach(async () => {
-    cache = new RedisRoomCache(fakeRedis());
+    cache = new KvRoomCache(fakeRedis());
     manager = new RoomManagerService(cache);
     lifecycle = new RoomLifecycleService(cache);
     await cache.saveRoom(baseRoom());

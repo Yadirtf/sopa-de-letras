@@ -1,4 +1,4 @@
-import { RedisRoomCache, CachedRoomState } from "../../infrastructure/cache/redis-room.cache";
+import { KvRoomCache, CachedRoomState } from "../../infrastructure/cache/kv-room.cache";
 
 /** Error de sala con un codigo estable (para la app) y un texto amable (para el jugador). */
 export class RoomFlowError extends Error {
@@ -11,11 +11,11 @@ const COUNTDOWN_SECONDS = 3;
 
 /**
  * Maquina de estados del lobby: WAITING -> COUNTDOWN -> IN_PROGRESS.
- * Cada transicion se guarda en la cache: con Redis, getRoom() devuelve una copia
+ * Cada transicion se guarda en la cache: con el almacen KV, getRoom() devuelve una copia
  * nueva, asi que mutar el estado sin saveRoom() se pierde (era el bug de "Iniciar").
  */
 export class RoomLifecycleService {
-  constructor(private readonly roomCache: RedisRoomCache) {}
+  constructor(private readonly roomCache: KvRoomCache) {}
 
   async setReady(code: string, userId: string, isReady: boolean): Promise<CachedRoomState> {
     const state = await this.requireRoom(code);

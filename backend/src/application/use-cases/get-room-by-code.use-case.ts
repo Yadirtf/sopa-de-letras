@@ -1,11 +1,11 @@
-import { RedisRoomCache } from "../../infrastructure/cache/redis-room.cache";
+import { KvRoomCache } from "../../infrastructure/cache/kv-room.cache";
 import { IRoomRepository } from "../../domain/repositories/room.repository.interface";
 import { RoomResponseDto } from "../dtos/room.dto";
 import { roomLinks } from "../common/room-links";
 
 export class GetRoomByCodeUseCase {
   constructor(
-    private readonly roomCache: RedisRoomCache,
+    private readonly roomCache: KvRoomCache,
     private readonly roomRepo: IRoomRepository
   ) {}
 

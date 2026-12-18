@@ -1,4 +1,4 @@
-import { FastifyReply, FastifyRequest } from "fastify";
+import { HttpReply, HttpRequest } from "../server/http.types";
 import { SearchCategoriesUseCase } from "../../../application/use-cases/search-categories.use-case";
 import { CreateCategoryUseCase } from "../../../application/use-cases/create-category.use-case";
 import { parseOrReply, sendResult } from "./result-reply.helper";
@@ -11,13 +11,13 @@ export class CategoryController {
     private readonly createUseCase: CreateCategoryUseCase
   ) {}
 
-  search = async (req: FastifyRequest, reply: FastifyReply) => {
+  search = async (req: HttpRequest, reply: HttpReply) => {
     const query = parseOrReply(reply, categorySearchQuerySchema, req.query);
     if (!query) return;
     return sendResult(reply, await this.searchUseCase.execute(query.search));
   };
 
-  create = async (req: FastifyRequest, reply: FastifyReply) => {
+  create = async (req: HttpRequest, reply: HttpReply) => {
     const body = parseOrReply(reply, createCategorySchema, req.body);
     if (!body) return;
     const result = await this.createUseCase.execute(body.name, req.user!.userId);

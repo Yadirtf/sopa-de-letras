@@ -1,4 +1,4 @@
-import { FastifyReply, FastifyRequest } from "fastify";
+import { HttpReply, HttpRequest } from "../server/http.types";
 import { ListNotificationsUseCase } from "../../../application/use-cases/list-notifications.use-case";
 import { MarkNotificationsReadUseCase } from "../../../application/use-cases/mark-notifications-read.use-case";
 import { ManagePushDeviceUseCase } from "../../../application/use-cases/manage-push-device.use-case";
@@ -18,28 +18,28 @@ export class NotificationsController {
     private readonly pushDevices: ManagePushDeviceUseCase
   ) {}
 
-  list = async (req: FastifyRequest, reply: FastifyReply) => {
+  list = async (req: HttpRequest, reply: HttpReply) => {
     const query = parseOrReply(reply, listNotificationsSchema, req.query);
     if (!query) return;
     return sendResult(reply, await this.listUseCase.execute(req.user!.userId, query.limit, query.cursor));
   };
 
-  markRead = async (req: FastifyRequest, reply: FastifyReply) => {
+  markRead = async (req: HttpRequest, reply: HttpReply) => {
     const params = parseOrReply(reply, notificationIdParamSchema, req.params);
     if (!params) return;
     return sendResult(reply, await this.markReadUseCase.markOne(req.user!.userId, params.id));
   };
 
-  markAllRead = async (req: FastifyRequest, reply: FastifyReply) =>
+  markAllRead = async (req: HttpRequest, reply: HttpReply) =>
     sendResult(reply, await this.markReadUseCase.markAll(req.user!.userId));
 
-  registerDevice = async (req: FastifyRequest, reply: FastifyReply) => {
+  registerDevice = async (req: HttpRequest, reply: HttpReply) => {
     const body = parseOrReply(reply, pushDeviceSchema, req.body);
     if (!body) return;
     return sendResult(reply, await this.pushDevices.register(req.user!.userId, body.token, body.platform));
   };
 
-  unregisterDevice = async (req: FastifyRequest, reply: FastifyReply) => {
+  unregisterDevice = async (req: HttpRequest, reply: HttpReply) => {
     const body = parseOrReply(reply, pushDeviceTokenSchema, req.body);
     if (!body) return;
     return sendResult(reply, await this.pushDevices.unregister(req.user!.userId, body.token));

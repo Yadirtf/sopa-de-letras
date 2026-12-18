@@ -82,7 +82,7 @@ sopa-de-letras/
 backend/src/
 ├── domain/          <- Sin dependencias externas. Entidades, Value Objects, contratos.
 ├── application/     <- Casos de uso. Orquesta domain. Retorna Result types.
-├── infrastructure/  <- Prisma, Redis, Nodemailer, Socket.IO. Implementa contratos.
+├── infrastructure/  <- MongoDB, almacen clave/valor (SQLite del Durable Object), SMTP, tiempo real. Implementa contratos.
 └── presentation/    <- Controllers HTTP, Middlewares, Schemas Zod, DI container.
 `
 
@@ -169,7 +169,7 @@ const kCurveSmooth  = Curves.easeInOutCubic;        // Transiciones de pagina
 | Flutter files | snake_case | room_state_provider.dart |
 | Flutter classes | PascalCase | RoomStateNotifier |
 | CSS variables | kebab con prefijo --wh- | --wh-accent-violet |
-| Redis keys | namespace:tipo:id | room:state:abc123 |
+| Claves del almacen KV | namespace:tipo:id | room:state:abc123 |
 | WebSocket events | kebab-case | word-claimed, game-ended |
 
 ---

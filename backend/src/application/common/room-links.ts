@@ -3,9 +3,9 @@
  * de la landing: el enlace abre el navegador y entra directo al lobby, y el
  * mismo enlace va dentro del QR.
  */
-let playUrl = "https://wordhive-landing.onrender.com/jugar";
+let playUrl = "http://localhost:8787/jugar";
 
-/** Se llama una vez en el arranque con PLAY_URL. */
+/** Se llama al arrancar con PLAY_URL (o con el dominio por el que llega la primera peticion). */
 export function configureRoomLinks(url: string): void {
   playUrl = url.replace(/\/+$/, "");
 }

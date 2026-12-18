@@ -1,8 +1,8 @@
-import { PrismaClient } from "@prisma/client";
-import Redis from "ioredis";
-import { PrismaRoomRepository } from "../../infrastructure/database/repositories/prisma-room.repository";
-import { PrismaWordSearchRepository } from "../../infrastructure/database/repositories/prisma-word-search.repository";
-import { RedisRoomCache } from "../../infrastructure/cache/redis-room.cache";
+import { MongoConnection } from "../../infrastructure/database/mongo/mongo.connection";
+import { KeyValueStore } from "../../infrastructure/cache/key-value-store";
+import { MongoRoomRepository } from "../../infrastructure/database/repositories/mongo-room.repository";
+import { MongoWordSearchRepository } from "../../infrastructure/database/repositories/mongo-word-search.repository";
+import { KvRoomCache } from "../../infrastructure/cache/kv-room.cache";
 import { RoomManagerService } from "../../application/services/room-manager.service";
 import { RoomLifecycleService } from "../../application/services/room-lifecycle.service";
 import { RoomRematchService } from "../../application/services/room-rematch.service";
@@ -18,10 +18,10 @@ import { SocketDispatcher } from "../../infrastructure/websocket/handlers/socket
 import { RoomDisconnectHandler } from "../../infrastructure/websocket/handlers/room-disconnect.handler";
 import { SocialContainer } from "./social.container";
 
-export function createRoomContainer(prisma: PrismaClient, redis: Redis, social?: SocialContainer) {
-  const roomRepo = new PrismaRoomRepository(prisma);
-  const wordSearchRepo = new PrismaWordSearchRepository(prisma);
-  const roomCache = new RedisRoomCache(redis);
+export function createRoomContainer(mongo: MongoConnection, kv: KeyValueStore, social?: SocialContainer) {
+  const roomRepo = new MongoRoomRepository(mongo);
+  const wordSearchRepo = new MongoWordSearchRepository(mongo);
+  const roomCache = new KvRoomCache(kv);
   const generatorService = new WordSearchGeneratorService();
 
   const roomManager = new RoomManagerService(roomCache);

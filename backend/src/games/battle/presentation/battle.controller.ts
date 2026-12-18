@@ -1,4 +1,4 @@
-import { FastifyReply, FastifyRequest } from "fastify";
+import { HttpReply, HttpRequest } from "../../../presentation/http/server/http.types";
 import { battleLinks } from "../../../application/common/room-links";
 import { GAMES } from "../../games.catalog";
 import { ARENA_LIMITS, MAX_COVERAGE, armyCellCount, recommendArmy } from "../domain/battle-config";
@@ -7,19 +7,19 @@ import { BATTLE_TERRAINS, findTerrain } from "../domain/battle-terrains.catalog"
 import { BATTLE_WEAPONS, MAX_WEAPON_USES } from "../domain/battle-weapons";
 import { BATTLE_REACTIONS } from "../domain/battle-reactions";
 import { BattleLobbyService } from "../application/battle-lobby.service";
-import { PrismaBattleUserDirectory } from "../infrastructure/prisma-battle.adapters";
+import { MongoBattleUserDirectory } from "../infrastructure/mongo-battle.adapters";
 import { publicPlayer } from "../application/battle-views";
 
 /** HTTP de la batalla: catalogo (terrenos, figuras, armas), recomendacion y salas. */
 export class BattleController {
   constructor(
     private readonly lobby: BattleLobbyService,
-    private readonly users: PrismaBattleUserDirectory
+    private readonly users: MongoBattleUserDirectory
   ) {}
 
-  games = async (_req: FastifyRequest, reply: FastifyReply) => reply.send({ status: "success", data: GAMES });
+  games = async (_req: HttpRequest, reply: HttpReply) => reply.send({ status: "success", data: GAMES });
 
-  catalog = async (_req: FastifyRequest, reply: FastifyReply) =>
+  catalog = async (_req: HttpRequest, reply: HttpReply) =>
     reply.send({
       status: "success",
       data: {
@@ -30,7 +30,7 @@ export class BattleController {
       },
     });
 
-  recommendation = async (req: FastifyRequest, reply: FastifyReply) => {
+  recommendation = async (req: HttpRequest, reply: HttpReply) => {
     const q = req.query as Record<string, string>;
     const terrain = findTerrain(q.terrain) ?? BATTLE_TERRAINS[0];
     const cols = Math.min(Math.max(Number(q.cols) || 20, ARENA_LIMITS.minCols), ARENA_LIMITS.maxCols);
@@ -39,7 +39,7 @@ export class BattleController {
     return reply.send({ status: "success", data: { army, occupiedCells: armyCellCount(terrain, army) } });
   };
 
-  create = async (req: FastifyRequest, reply: FastifyReply) => {
+  create = async (req: HttpRequest, reply: HttpReply) => {
     const userId = req.user?.userId;
     if (!userId) return reply.status(401).send({ error: "No autorizado" });
     try {
@@ -52,7 +52,7 @@ export class BattleController {
   };
 
   /** Datos publicos para la pantalla de "Unirme" (sin tableros). */
-  getByCode = async (req: FastifyRequest, reply: FastifyReply) => {
+  getByCode = async (req: HttpRequest, reply: HttpReply) => {
     try {
       const match = await this.lobby.require((req.params as { code: string }).code);
       return reply.send({
@@ -71,7 +71,7 @@ export class BattleController {
     }
   };
 
-  private fail(reply: FastifyReply, err: unknown, status = 400) {
+  private fail(reply: HttpReply, err: unknown, status = 400) {
     if (err instanceof BattleError) return reply.status(status).send({ error: err.message, message: err.message, code: err.code });
     return reply.status(500).send({ message: "No pudimos crear la batalla. Inténtalo de nuevo." });
   }

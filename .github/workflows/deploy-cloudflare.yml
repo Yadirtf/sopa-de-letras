@@ -1,0 +1,156 @@
+# Despliega WordHive completo en Cloudflare (un solo Worker):
+#   /            landing (web/, Vite)
+#   /jugar/      juego Flutter web (app/)
+#   /api, /socket.io, /health   backend en un Durable Object (backend/)
+# La base de datos es MongoDB Atlas (capa gratuita M0).
+#
+# Secretos del repositorio (Settings → Secrets and variables → Actions → Secrets):
+#   CLOUDFLARE_API_TOKEN   token con permiso "Edit Cloudflare Workers"     (obligatorio)
+#   CLOUDFLARE_ACCOUNT_ID  id de tu cuenta de Cloudflare                   (obligatorio)
+#   MONGODB_URI            cadena de conexion de MongoDB Atlas             (obligatorio)
+#   JWT_SECRET             texto aleatorio de 32+ caracteres               (obligatorio)
+#   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM   correo (opcional)
+#   FIREBASE_SERVICE_ACCOUNT   avisos push con la app cerrada (opcional)
+#   FIREBASE_WEB_CONFIG, FIREBASE_VAPID_KEY   avisos push en el navegador (opcional)
+# Variable opcional: PUBLIC_URL (si usas un dominio propio en lugar de *.workers.dev).
+# Guia completa: docs/DEPLOY_CLOUDFLARE.md
+name: Deploy Cloudflare
+
+on:
+  push:
+    branches: [main]
+    paths: ['backend/**', 'web/**', 'app/**', '.github/workflows/deploy-cloudflare.yml']
+  pull_request:
+    paths: ['backend/**', '.github/workflows/deploy-cloudflare.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-cloudflare-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Tipos (TypeScript)
+        run: npm run typecheck
+      - name: Pruebas
+        run: npm test
+      - name: Empaquetado para Workers (sin publicar)
+        run: |
+          mkdir -p ../web/dist && touch ../web/dist/.keep
+          npx wrangler deploy --dry-run --outdir /tmp/wordhive-bundle
+        env:
+          WRANGLER_SEND_METRICS: "false"
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      WRANGLER_SEND_METRICS: "false"
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Revisar secretos obligatorios
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+        run: |
+          missing=()
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID MONGODB_URI JWT_SECRET; do
+            [ -z "${!name}" ] && missing+=("$name")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error title=Faltan secretos::Agrega en GitHub → Settings → Secrets and variables → Actions: ${missing[*]} (ver docs/DEPLOY_CLOUDFLARE.md)"
+            exit 1
+          fi
+          [ ${#JWT_SECRET} -ge 32 ] || { echo "::error::JWT_SECRET debe tener al menos 32 caracteres"; exit 1; }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            web/package-lock.json
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Landing (Vite)
+        working-directory: web
+        run: npm ci && npm run build
+
+      - name: Juego web (Flutter) en /jugar/
+        env:
+          PLAY_URL: ${{ vars.PUBLIC_URL && format('{0}/jugar', vars.PUBLIC_URL) || '' }}
+          FIREBASE_WEB_CONFIG: ${{ secrets.FIREBASE_WEB_CONFIG }}
+          FIREBASE_VAPID_KEY: ${{ secrets.FIREBASE_VAPID_KEY }}
+        run: bash app/tool/web/build_web.sh web/dist
+
+      - name: Dependencias del backend
+        working-directory: backend
+        run: npm ci
+
+      - name: Secretos del Worker
+        working-directory: backend
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        # Solo se suben los que tienen valor; los vacios no borran los que ya existen.
+        run: |
+          node -e '
+            const names = ["MONGODB_URI","JWT_SECRET","SMTP_HOST","SMTP_PORT","SMTP_USER","SMTP_PASS","SMTP_FROM","FIREBASE_SERVICE_ACCOUNT"];
+            const secrets = Object.fromEntries(names.filter((n) => process.env[n]).map((n) => [n, process.env[n]]));
+            require("fs").writeFileSync("/tmp/worker-secrets.json", JSON.stringify(secrets));
+            console.log("Secretos a subir:", Object.keys(secrets).join(", "));
+          '
+
+      - name: Publicar en Cloudflare
+        id: deploy
+        working-directory: backend
+        env:
+          PUBLIC_URL: ${{ vars.PUBLIC_URL }}
+        run: |
+          extra=()
+          [ -n "$PUBLIC_URL" ] && extra+=(--var "PLAY_URL:${PUBLIC_URL%/}/jugar")
+          npx wrangler deploy --secrets-file /tmp/worker-secrets.json ${extra[@]+"${extra[@]}"} | tee /tmp/deploy.log
+          rm -f /tmp/worker-secrets.json
+          url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' /tmp/deploy.log | head -1)
+          final="${PUBLIC_URL:-$url}"
+          echo "url=${final%/}" >> "$GITHUB_OUTPUT"
+          echo "### WordHive publicado en Cloudflare 🐝" >> "$GITHUB_STEP_SUMMARY"
+          echo "Dirección: ${final}  (ponla en la variable PUBLIC_URL para la APK)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comprobar /health
+        if: steps.deploy.outputs.url != ''
+        run: |
+          for i in 1 2 3 4 5 6; do
+            body=$(curl -fsS "${{ steps.deploy.outputs.url }}/health" || true)
+            echo "$body"
+            echo "$body" | grep -q '"database":"ok"' && { echo "Health: $body" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+            sleep 10
+          done
+          echo "::error title=Base de datos::El Worker responde pero no llega a MongoDB. Revisa MONGODB_URI y que Atlas permita conexiones desde 0.0.0.0/0 (Network Access)."
+          exit 1

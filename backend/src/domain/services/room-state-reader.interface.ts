@@ -3,7 +3,7 @@ export type InviteGame = "word_search" | "battle";
 
 /**
  * Vista minima de una sala en vivo que el modulo social necesita para invitar.
- * La implementa RedisRoomCache sin que el dominio dependa de Redis.
+ * La implementa KvRoomCache sin que el dominio dependa del almacen.
  */
 export interface LiveRoomSnapshot {
   code: string;

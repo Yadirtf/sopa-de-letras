@@ -1,0 +1,28 @@
+# Copia (una vez) los datos de la base PostgreSQL anterior a MongoDB Atlas.
+# Se lanza a mano: Actions → "Migrar datos de PostgreSQL a MongoDB" → Run workflow.
+# Necesita el secreto DATABASE_URL (URL externa de la base PostgreSQL de Render)
+# y MONGODB_URI. Se puede repetir sin duplicar nada.
+name: Migrar datos de PostgreSQL a MongoDB
+
+on:
+  workflow_dispatch:
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Migrar
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+        run: npm run migrate:postgres

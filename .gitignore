@@ -4,6 +4,8 @@ backend/dist/
 backend/.env
 backend/.env.local
 backend/.env.*.local
+backend/.dev.vars
+backend/.wrangler/
 
 # Flutter / App
 app/.dart_tool/

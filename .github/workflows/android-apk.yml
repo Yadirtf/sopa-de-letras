@@ -7,7 +7,9 @@
 # Secretos opcionales para firmar con tu propia clave (recomendado, así cada
 # versión se instala encima de la anterior sin desinstalar):
 #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
-# Variables opcionales del repo: API_URL y SOCKET_URL (si no, se usa Render).
+# Variable del repo (Settings → Secrets and variables → Actions → Variables):
+#   PUBLIC_URL = dominio del Worker de Cloudflare, p. ej. https://wordhive.tu-cuenta.workers.dev
+#   (API_URL y SOCKET_URL siguen funcionando si quieres apuntar a otro servidor).
 #
 # Secreto opcional para avisos push con la app cerrada (Firebase Cloud Messaging):
 #   GOOGLE_SERVICES_JSON = contenido de google-services.json (Firebase → Configuración
@@ -36,8 +38,9 @@ jobs:
       run:
         working-directory: app
     env:
-      API_URL: ${{ vars.API_URL || 'https://wordhive-api.onrender.com/api/v1' }}
-      SOCKET_URL: ${{ vars.SOCKET_URL || 'https://wordhive-api.onrender.com' }}
+      PUBLIC_URL: ${{ vars.PUBLIC_URL }}
+      API_URL: ${{ vars.API_URL }}
+      SOCKET_URL: ${{ vars.SOCKET_URL }}
       HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
       HAS_FIREBASE: ${{ secrets.GOOGLE_SERVICES_JSON != '' }}
     steps:
@@ -91,9 +94,13 @@ jobs:
           fi
           python3 -c "import json;d=json.load(open('android/app/google-services.json'));print('Firebase:', d['project_info']['project_id'])"
 
+      - name: Aviso si la APK no sabe a qué servidor conectarse
+        if: env.PUBLIC_URL == '' && env.API_URL == ''
+        run: echo "::warning title=APK sin servidor::Falta la variable PUBLIC_URL (dominio del Worker de Cloudflare). Esta APK no podrá conectarse (ver docs/DEPLOY_CLOUDFLARE.md)."
+
       - name: Aviso si la APK sale sin Firebase
         if: env.HAS_FIREBASE != 'true'
-        run: echo "::warning title=APK sin avisos push::Falta el secreto GOOGLE_SERVICES_JSON. Esta APK no recibirá avisos con la app cerrada (ver docs/DEPLOY_RENDER_AND_APK.md §4)."
+        run: echo "::warning title=APK sin avisos push::Falta el secreto GOOGLE_SERVICES_JSON. Esta APK no recibirá avisos con la app cerrada (ver docs/DEPLOY_CLOUDFLARE.md)."
 
       - name: Versión
         id: version
@@ -121,11 +128,13 @@ jobs:
 
       - name: Compilar APK release
         run: |
+          defines=(--dart-define=PUBLIC_URL="$PUBLIC_URL")
+          [ -n "$API_URL" ] && defines+=(--dart-define=API_URL="$API_URL")
+          [ -n "$SOCKET_URL" ] && defines+=(--dart-define=SOCKET_URL="$SOCKET_URL")
           flutter build apk --release \
             --build-name=${{ steps.version.outputs.name }} \
             --build-number=${{ github.run_number }} \
-            --dart-define=API_URL=$API_URL \
-            --dart-define=SOCKET_URL=$SOCKET_URL
+            "${defines[@]}"
           mv build/app/outputs/flutter-apk/app-release.apk "build/${{ steps.version.outputs.file }}"
 
       - uses: actions/upload-artifact@v4

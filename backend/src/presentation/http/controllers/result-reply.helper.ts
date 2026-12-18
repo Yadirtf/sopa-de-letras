@@ -1,4 +1,4 @@
-import { FastifyReply } from "fastify";
+import { HttpReply } from "../server/http.types";
 import { ZodError, ZodType } from "zod";
 import { DomainError } from "../../../domain/errors/auth.errors";
 import { Result } from "../../../application/common/result";
@@ -7,10 +7,10 @@ import { Result } from "../../../application/common/result";
  * Traduce un Result del caso de uso a HTTP. Los errores de dominio llevan su
  * propio statusCode; cualquier otra cosa es un 500 sin filtrar detalles internos.
  */
-export function sendResult<T>(reply: FastifyReply, result: Result<T, DomainError>, successStatus = 200) {
+export function sendResult<T>(reply: HttpReply, result: Result<T, DomainError>, successStatus = 200) {
   if (result.isSuccess) return reply.status(successStatus).send(result.value);
 
-  // En runtime puede llegar cualquier Error (Prisma, Redis...) aunque el tipo diga DomainError.
+  // En runtime puede llegar cualquier Error (MongoDB, almacen KV...) aunque el tipo diga DomainError.
   const error: unknown = result.error;
   if (error instanceof DomainError) {
     return reply.status(error.statusCode).send({ code: error.code, message: error.message });
@@ -20,7 +20,7 @@ export function sendResult<T>(reply: FastifyReply, result: Result<T, DomainError
 }
 
 /** Valida con Zod y responde 400 legible; devuelve null si ya se respondio. */
-export function parseOrReply<T>(reply: FastifyReply, schema: ZodType<T, any, any>, input: unknown): T | null {
+export function parseOrReply<T>(reply: HttpReply, schema: ZodType<T, any, any>, input: unknown): T | null {
   try {
     return schema.parse(input ?? {});
   } catch (err) {

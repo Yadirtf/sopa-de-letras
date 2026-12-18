@@ -1,4 +1,4 @@
-import { Server, Socket } from "socket.io";
+import { Server, Socket } from "../realtime/realtime.server";
 import { RoomEventsHandler, RoomLifecycleListener } from "./room-events.handler";
 import { GameEventsHandler } from "./game-events.handler";
 import { PresenceEventsHandler } from "./presence-events.handler";

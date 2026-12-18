@@ -1,4 +1,4 @@
-import { Server, Socket } from "socket.io";
+import { Server, Socket } from "../realtime/realtime.server";
 import { RoomManagerService } from "../../../application/services/room-manager.service";
 import { FinishGameUseCase } from "../../../application/use-cases/finish-game.use-case";
 import { RoomRematchService } from "../../../application/services/room-rematch.service";

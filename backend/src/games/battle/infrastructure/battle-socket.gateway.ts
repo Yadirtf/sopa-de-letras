@@ -1,4 +1,4 @@
-import { Namespace, Server, Socket } from "socket.io";
+import { Namespace, Server, Socket } from "../../../infrastructure/websocket/realtime/realtime.server";
 import { ITokenService } from "../../../domain/services/token.service.interface";
 import { ISessionCacheService } from "../../../domain/services/session-cache.interface";
 import { BattleError } from "../domain/battle-errors";
@@ -8,7 +8,7 @@ import { BattlePlayService } from "../application/battle-play.service";
 import { BattleNotifier, BattlePresenceListener } from "../application/battle-ports";
 import { BattleReactionEvent, BattleReactionSink, BattleReactionsService } from "../application/battle-reactions.service";
 import { viewFor } from "../application/battle-views";
-import { PrismaBattleUserDirectory } from "./prisma-battle.adapters";
+import { MongoBattleUserDirectory } from "./mongo-battle.adapters";
 
 type Ack = (reply: Record<string, unknown>) => void;
 const playerChannel = (code: string, userId: string) => `battle:${code.toUpperCase()}:${userId}`;
@@ -25,7 +25,7 @@ export class BattleSocketGateway implements BattleNotifier, BattleReactionSink {
   constructor(
     private readonly tokenService: ITokenService,
     private readonly sessionCache: ISessionCacheService,
-    private readonly users: PrismaBattleUserDirectory,
+    private readonly users: MongoBattleUserDirectory,
     private readonly lobby: BattleLobbyService,
     private readonly play: () => BattlePlayService,
     private readonly presence?: BattlePresenceListener,

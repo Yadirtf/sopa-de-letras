@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { RoomManagerService } from "../../../src/application/services/room-manager.service";
 import { RoomConnectionService } from "../../../src/application/services/room-connection.service";
-import { RedisRoomCache, CachedRoomState } from "../../../src/infrastructure/cache/redis-room.cache";
+import { KvRoomCache, CachedRoomState } from "../../../src/infrastructure/cache/kv-room.cache";
 
 function fakeRedis() {
   const store = new Map<string, string>();
@@ -22,12 +22,12 @@ function baseRoom(): CachedRoomState {
 }
 
 describe("Caidas de internet en la sala", () => {
-  let cache: RedisRoomCache;
+  let cache: KvRoomCache;
   let manager: RoomManagerService;
   let connection: RoomConnectionService;
 
   beforeEach(async () => {
-    cache = new RedisRoomCache(fakeRedis());
+    cache = new KvRoomCache(fakeRedis());
     manager = new RoomManagerService(cache);
     connection = new RoomConnectionService(cache, 1_000);
     await cache.saveRoom(baseRoom());

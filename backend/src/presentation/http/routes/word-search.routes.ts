@@ -1,4 +1,4 @@
-import { FastifyInstance } from "fastify";
+import { HttpRouter } from "../server/http.types";
 import { CatalogController } from "../controllers/catalog.controller";
 import { WordSearchEditorController } from "../controllers/word-search-editor.controller";
 
@@ -9,19 +9,19 @@ export interface WordSearchRoutesOptions {
 }
 
 export async function wordSearchRoutes(
-  fastify: FastifyInstance,
+  app: HttpRouter,
   options: WordSearchRoutesOptions
 ) {
   const { catalogController, editorController, authMiddleware } = options;
 
   // Rutas públicas
-  fastify.get("/", catalogController.getCatalog);
-  fastify.post("/preview", editorController.preview);
-  fastify.get("/my", { preHandler: [authMiddleware] }, editorController.getMy);
-  fastify.get("/:id", catalogController.getWordSearchDetail);
+  app.get("/", catalogController.getCatalog);
+  app.post("/preview", editorController.preview);
+  app.get("/my", { preHandler: [authMiddleware] }, editorController.getMy);
+  app.get("/:id", catalogController.getWordSearchDetail);
 
   // Rutas protegidas de creación y gestión (Épica 3)
-  fastify.post("/", { preHandler: [authMiddleware] }, editorController.create);
-  fastify.put("/:id", { preHandler: [authMiddleware] }, editorController.update);
-  fastify.delete("/:id", { preHandler: [authMiddleware] }, editorController.delete);
+  app.post("/", { preHandler: [authMiddleware] }, editorController.create);
+  app.put("/:id", { preHandler: [authMiddleware] }, editorController.update);
+  app.delete("/:id", { preHandler: [authMiddleware] }, editorController.delete);
 }

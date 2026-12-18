@@ -1,15 +1,15 @@
-import { PrismaClient } from "@prisma/client";
-import Redis from "ioredis";
+import { MongoConnection } from "../../infrastructure/database/mongo/mongo.connection";
+import { KeyValueStore } from "../../infrastructure/cache/key-value-store";
 import { ITokenService } from "../../domain/services/token.service.interface";
 import { ISessionCacheService } from "../../domain/services/session-cache.interface";
 import { IRoomStateReader } from "../../domain/services/room-state-reader.interface";
-import { PrismaFriendshipRepository } from "../../infrastructure/database/repositories/prisma-friendship.repository";
-import { PrismaFriendRequestRepository } from "../../infrastructure/database/repositories/prisma-friend-request.repository";
-import { PrismaNotificationRepository } from "../../infrastructure/database/repositories/prisma-notification.repository";
-import { PrismaPushDeviceRepository } from "../../infrastructure/database/repositories/prisma-push-device.repository";
+import { MongoFriendshipRepository } from "../../infrastructure/database/repositories/mongo-friendship.repository";
+import { MongoFriendRequestRepository } from "../../infrastructure/database/repositories/mongo-friend-request.repository";
+import { MongoNotificationRepository } from "../../infrastructure/database/repositories/mongo-notification.repository";
+import { MongoPushDeviceRepository } from "../../infrastructure/database/repositories/mongo-push-device.repository";
 import { IPushSender } from "../../domain/services/push-sender.interface";
-import { RedisPresenceCache } from "../../infrastructure/cache/redis-presence.cache";
-import { RedisCooldownCache } from "../../infrastructure/cache/redis-cooldown.cache";
+import { KvPresenceCache } from "../../infrastructure/cache/kv-presence.cache";
+import { KvCooldownCache } from "../../infrastructure/cache/kv-cooldown.cache";
 import { SocketIoRealtimeGateway } from "../../infrastructure/websocket/socket-io-realtime.gateway";
 import { PresenceEventsHandler } from "../../infrastructure/websocket/handlers/presence-events.handler";
 import { RoomLifecycleListener } from "../../infrastructure/websocket/handlers/room-events.handler";
@@ -31,8 +31,8 @@ import { FriendsController } from "../http/controllers/friends.controller";
 import { NotificationsController } from "../http/controllers/notifications.controller";
 
 export interface SocialContainerDeps {
-  prisma: PrismaClient;
-  redis: Redis;
+  mongo: MongoConnection;
+  kv: KeyValueStore;
   tokenService: ITokenService;
   sessionCache: ISessionCacheService;
   pushSender: IPushSender;
@@ -44,14 +44,14 @@ export interface SocialContainerDeps {
  * `bindBattleReader` cuando ya existen las salas de cada juego.
  */
 export function createSocialContainer(deps: SocialContainerDeps) {
-  const friendships = new PrismaFriendshipRepository(deps.prisma);
-  const requests = new PrismaFriendRequestRepository(deps.prisma);
-  const notifications = new PrismaNotificationRepository(deps.prisma);
-  const presence = new RedisPresenceCache(deps.redis);
-  const cooldown = new RedisCooldownCache(deps.redis);
+  const friendships = new MongoFriendshipRepository(deps.mongo);
+  const requests = new MongoFriendRequestRepository(deps.mongo);
+  const notifications = new MongoNotificationRepository(deps.mongo);
+  const presence = new KvPresenceCache(deps.kv);
+  const cooldown = new KvCooldownCache(deps.kv);
   const gateway = new SocketIoRealtimeGateway();
 
-  const pushDevices = new PrismaPushDeviceRepository(deps.prisma);
+  const pushDevices = new MongoPushDeviceRepository(deps.mongo);
   const pushNotifier = new PushNotifier(pushDevices, deps.pushSender);
   const dispatcher = new NotificationDispatcher(notifications, gateway, undefined, pushNotifier);
   const announcer = new FriendshipAnnouncer(dispatcher, gateway);

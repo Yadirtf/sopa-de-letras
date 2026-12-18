@@ -1,4 +1,4 @@
-import { Server, Socket } from "socket.io";
+import { Server, Socket } from "../realtime/realtime.server";
 import { ITokenService } from "../../../domain/services/token.service.interface";
 import { ISessionCacheService } from "../../../domain/services/session-cache.interface";
 import { PresenceBroadcaster } from "../../../application/services/presence-broadcaster.service";
@@ -8,7 +8,7 @@ import { userChannel } from "../socket-io-realtime.gateway";
  * Socket "social" de la app (US-23/US-24/US-25).
  *
  * La app conecta con `auth: { token }` en el handshake. Validamos el JWT y
- * la sesion activa en Redis; si todo cuadra, el socket entra al canal privado
+ * la sesion activa en el almacen KV; si todo cuadra, el socket entra al canal privado
  * `user:{id}` por donde llegan notificaciones, invitaciones y presencia.
  * Los sockets de juego anonimos (sin token) simplemente se ignoran aqui.
  */

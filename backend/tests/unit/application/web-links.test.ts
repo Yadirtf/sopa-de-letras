@@ -5,7 +5,7 @@ import { webLinkFor } from "../../../src/infrastructure/push/fcm-push.sender";
 const PLAY = "https://wordhive.example/jugar";
 
 describe("Enlaces de la version web", () => {
-  afterEach(() => configureRoomLinks("https://wordhive-landing.onrender.com/jugar"));
+  afterEach(() => configureRoomLinks("http://localhost:8787/jugar"));
 
   it("el enlace y el QR de una sala abren la web en esa sala", () => {
     configureRoomLinks(`${PLAY}/`);

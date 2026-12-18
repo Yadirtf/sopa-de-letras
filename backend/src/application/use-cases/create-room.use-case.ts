@@ -1,7 +1,7 @@
 import { randomBytes } from "crypto";
 import { IRoomRepository } from "../../domain/repositories/room.repository.interface";
 import { IWordSearchRepository } from "../../domain/repositories/word-search.repository.interface";
-import { RedisRoomCache, CachedRoomState } from "../../infrastructure/cache/redis-room.cache";
+import { KvRoomCache, CachedRoomState } from "../../infrastructure/cache/kv-room.cache";
 import { RoomEntity } from "../../domain/entities/room.entity";
 import { CreateRoomDto, RoomResponseDto } from "../dtos/room.dto";
 import { roomLinks } from "../common/room-links";
@@ -10,7 +10,7 @@ export class CreateRoomUseCase {
   constructor(
     private readonly roomRepo: IRoomRepository,
     private readonly wordSearchRepo: IWordSearchRepository,
-    private readonly roomCache: RedisRoomCache
+    private readonly roomCache: KvRoomCache
   ) {}
 
   async execute(

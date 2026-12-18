@@ -1,18 +1,12 @@
-import { FastifyRequest, FastifyReply } from "fastify";
-import { ITokenService, TokenPayload } from "../../../domain/services/token.service.interface";
+import { HttpRequest, HttpReply } from "../server/http.types";
+import { ITokenService } from "../../../domain/services/token.service.interface";
 import { ISessionCacheService } from "../../../domain/services/session-cache.interface";
-
-declare module "fastify" {
-  interface FastifyRequest {
-    user?: TokenPayload;
-  }
-}
 
 export function createAuthMiddleware(
   tokenService: ITokenService,
   sessionCache: ISessionCacheService
 ) {
-  return async function authenticate(request: FastifyRequest, reply: FastifyReply) {
+  return async function authenticate(request: HttpRequest, reply: HttpReply) {
     const authHeader = request.headers.authorization;
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return reply.status(401).send({

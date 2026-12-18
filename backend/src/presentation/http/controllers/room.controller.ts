@@ -1,4 +1,4 @@
-import { FastifyReply, FastifyRequest } from "fastify";
+import { HttpReply, HttpRequest } from "../server/http.types";
 import { CreateRoomUseCase } from "../../../application/use-cases/create-room.use-case";
 import { GetRoomByCodeUseCase } from "../../../application/use-cases/get-room-by-code.use-case";
 
@@ -8,7 +8,7 @@ export class RoomController {
     private readonly getRoomByCodeUseCase: GetRoomByCodeUseCase
   ) {}
 
-  async create(req: FastifyRequest, reply: FastifyReply): Promise<void> {
+  async create(req: HttpRequest, reply: HttpReply): Promise<void> {
     try {
       const user = (req as any).user;
       if (!user) {
@@ -44,7 +44,7 @@ export class RoomController {
     }
   }
 
-  async getByCode(req: FastifyRequest, reply: FastifyReply): Promise<void> {
+  async getByCode(req: HttpRequest, reply: HttpReply): Promise<void> {
     try {
       const { code } = req.params as { code: string };
       if (!code) {
