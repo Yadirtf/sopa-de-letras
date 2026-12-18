@@ -34,6 +34,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Los secretos y la variable PUBLIC_URL viven en el entorno "Cloudflare" del repo.
+    environment: Cloudflare
     defaults:
       run:
         working-directory: app
