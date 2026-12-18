@@ -9,7 +9,7 @@ Landing page de WordHive y puerta de entrada a la **versión web del juego**.
 ## Comandos
 - `npm run dev` — landing en http://localhost:5173 (el juego se puede apuntar con `VITE_PLAY_URL`).
 - `npm run build` — solo la landing en `dist/`.
-- `npm run build:site` — landing + juego (`dist/jugar/`), lo mismo que hace Render.
+- `npm run build:site` — landing + juego (`dist/jugar/`), lo mismo que hace el despliegue a Cloudflare.
   Usa `app/tool/web/build_web.sh`, que descarga Flutter si no está instalado.
 
 ## Variables

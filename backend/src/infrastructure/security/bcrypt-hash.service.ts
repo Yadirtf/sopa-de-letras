@@ -1,8 +1,9 @@
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 import { IHashService } from "../../domain/services/hash.service.interface";
 
 /**
- * Servicio de hash usando bcrypt con factor de costo 12 (RNF-10).
+ * Servicio de hash usando bcrypt (bcryptjs, JavaScript puro: corre en Workers) con costo 12 (RNF-10).
+ * Los hashes que ya existian siguen siendo validos.
  */
 export class BcryptHashService implements IHashService {
   private static readonly SALT_ROUNDS = 12;

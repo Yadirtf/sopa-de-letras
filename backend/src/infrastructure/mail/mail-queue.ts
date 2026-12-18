@@ -1,8 +1,8 @@
 /**
  * Cola de correo en memoria, no bloqueante (US-26 / RNF-06).
  *
- * Por que no BullMQ: en el plan gratuito de Render hay una sola instancia y
- * Redis puede reiniciarse; una cola en proceso con reintentos exponenciales
+ * Por que no una cola externa: todo el backend corre en un solo Durable Object y
+ * una cola en proceso con reintentos exponenciales
  * cubre el caso real (picos del SMTP) sin otro worker ni otra dependencia.
  * `enqueue` vuelve de inmediato: el caso de uso nunca espera al SMTP.
  */
@@ -29,7 +29,7 @@ export class MailQueue {
   constructor(options: MailQueueOptions = {}) {
     this.maxAttempts = options.maxAttempts ?? 3;
     this.baseDelayMs = options.baseDelayMs ?? 2000;
-    this.schedule = options.schedule ?? ((fn, ms) => setTimeout(fn, ms).unref());
+    this.schedule = options.schedule ?? ((fn, ms) => void setTimeout(fn, ms));
     this.logger = options.logger ?? console;
   }
 

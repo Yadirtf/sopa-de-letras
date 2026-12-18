@@ -1,4 +1,4 @@
-import { Socket } from "socket.io";
+import { Socket } from "../realtime/realtime.server";
 import { RoomFlowError } from "../../../application/services/room-lifecycle.service";
 
 /**

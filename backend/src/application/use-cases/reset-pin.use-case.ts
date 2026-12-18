@@ -21,7 +21,7 @@ export class ResetPinUseCase {
       const email = Email.create(dto.email);
       const newPin = Pin.create(dto.newPin);
 
-      // Verificar en Redis primero, o en DB como respaldo
+      // Verificar en el almacen KV primero, o en DB como respaldo
       const cachedOtp = await this.sessionCache.getOtp(email.value);
       let isValidOtp = cachedOtp !== null && cachedOtp === dto.otpCode.trim();
       let targetUserId: string | null = null;

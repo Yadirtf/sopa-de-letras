@@ -1,4 +1,4 @@
-import { RedisRoomCache, CachedRoomState } from "../../infrastructure/cache/redis-room.cache";
+import { KvRoomCache, CachedRoomState } from "../../infrastructure/cache/kv-room.cache";
 import { WordValidationHelper } from "./word-validation.helper";
 import { LeaderboardEntryDto, WordFoundResultDto } from "../dtos/room.dto";
 
@@ -9,7 +9,7 @@ const PLAYER_COLORS = [
   '#A855F7', '#22C55E', '#0284C7', '#FB7185', '#2DD4BF',
 ];
 export class RoomManagerService {
-  constructor(private readonly roomCache: RedisRoomCache) {}
+  constructor(private readonly roomCache: KvRoomCache) {}
 
   async getRoom(code: string): Promise<CachedRoomState | null> {
     return this.roomCache.getRoom(code);

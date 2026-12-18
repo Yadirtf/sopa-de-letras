@@ -1,8 +1,8 @@
-import { FastifyInstance } from "fastify";
+import { HttpRouter } from "../server/http.types";
 import { UserController } from "../controllers/user.controller";
 
 export async function userRoutes(
-  fastify: FastifyInstance,
+  app: HttpRouter,
   options: {
     userController: UserController;
     authMiddleware: any;
@@ -10,7 +10,7 @@ export async function userRoutes(
 ) {
   const { userController, authMiddleware } = options;
 
-  fastify.get("/me", { preHandler: [authMiddleware] }, userController.getProfile);
-  fastify.patch("/me", { preHandler: [authMiddleware] }, userController.updateProfile);
-  fastify.put("/me/pin", { preHandler: [authMiddleware] }, userController.updatePin);
+  app.get("/me", { preHandler: [authMiddleware] }, userController.getProfile);
+  app.patch("/me", { preHandler: [authMiddleware] }, userController.updateProfile);
+  app.put("/me/pin", { preHandler: [authMiddleware] }, userController.updatePin);
 }

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { WordValidationHelper } from "../../../src/application/services/word-validation.helper";
 import { RoomManagerService } from "../../../src/application/services/room-manager.service";
-import { RedisRoomCache, CachedRoomState } from "../../../src/infrastructure/cache/redis-room.cache";
+import { KvRoomCache, CachedRoomState } from "../../../src/infrastructure/cache/kv-room.cache";
 
 describe("WordValidationHelper & RoomManagerService", () => {
   it("debe validar geometría en línea recta horizontal, vertical y diagonal", () => {
@@ -33,7 +33,7 @@ describe("WordValidationHelper & RoomManagerService", () => {
       del: vi.fn().mockResolvedValue(1),
     } as any;
 
-    const cache = new RedisRoomCache(mockRedis);
+    const cache = new KvRoomCache(mockRedis);
     const service = new RoomManagerService(cache);
 
     const initialRoom: CachedRoomState = {

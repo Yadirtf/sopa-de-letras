@@ -1,6 +1,5 @@
-import { App, cert, initializeApp } from "firebase-admin/app";
-import { getMessaging, Messaging } from "firebase-admin/messaging";
 import { IPushSender, PushMessage, PushSendReport } from "../../domain/services/push-sender.interface";
+import { GoogleAccessToken, ServiceAccount } from "./google-access-token";
 
 /**
  * Canal Android que la app crea al arrancar (debe coincidir con el de Flutter).
@@ -10,13 +9,7 @@ import { IPushSender, PushMessage, PushSendReport } from "../../domain/services/
 export const ANDROID_SOCIAL_CHANNEL = "wordhive_social_v2";
 
 // Errores con los que FCM dice "este telefono ya no existe para ti".
-const DEAD_TOKEN_CODES = new Set([
-  "messaging/registration-token-not-registered",
-  "messaging/invalid-registration-token",
-]);
-
-/** FCM permite hasta 500 tokens por llamada multicast. */
-const MAX_BATCH = 500;
+const DEAD_TOKEN_CODES = ["UNREGISTERED", "registration token is not a valid FCM registration token"];
 
 /**
  * Pagina de la web que abre el aviso al hacer clic en el navegador: la sala
@@ -34,51 +27,65 @@ export function webLinkFor(playUrl: string, data: Record<string, string>): strin
 
 export class FcmPushSender implements IPushSender {
   readonly enabled = true;
-  private readonly messaging: Messaging;
 
-  constructor(app: App, private readonly playUrl: string) {
-    this.messaging = getMessaging(app);
+  constructor(
+    private readonly projectId: string,
+    private readonly accessToken: GoogleAccessToken,
+    private readonly playUrl: string,
+    private readonly fetcher: typeof fetch = fetch
+  ) {}
+
+  /** FCM HTTP v1 envia de a un telefono por llamada; las hacemos en paralelo. */
+  async send(tokens: string[], message: PushMessage): Promise<PushSendReport> {
+    const bearer = await this.accessToken.get();
+    const results = await Promise.all(tokens.map((token) => this.sendOne(bearer, token, message)));
+    return { invalidTokens: tokens.filter((_, idx) => results[idx] === "dead") };
   }
 
-  async send(tokens: string[], message: PushMessage): Promise<PushSendReport> {
-    const invalidTokens: string[] = [];
-    for (let i = 0; i < tokens.length; i += MAX_BATCH) {
-      const batch = tokens.slice(i, i + MAX_BATCH);
-      const response = await this.messaging.sendEachForMulticast({
-        tokens: batch,
-        notification: { title: message.title, body: message.body },
-        data: message.data,
-        android: {
-          priority: "high",
-          ttl: message.ttlMs,
-          collapseKey: message.tag,
-          notification: {
-            channelId: ANDROID_SOCIAL_CHANNEL,
-            tag: message.tag,
-            // Como un mensaje de WhatsApp: sonido, vibracion, aviso flotante
-            // y visible completo en la pantalla de bloqueo.
-            priority: "max",
-            visibility: "public",
-            defaultSound: true,
-            defaultVibrateTimings: true,
-            defaultLightSettings: true,
-            notificationCount: 1,
-            icon: "ic_stat_wordhive",
-            color: "#7C3AED",
-            clickAction: "FLUTTER_NOTIFICATION_CLICK",
-          },
+  private async sendOne(bearer: string, token: string, message: PushMessage): Promise<"ok" | "dead" | "error"> {
+    const url = `https://fcm.googleapis.com/v1/projects/${this.projectId}/messages:send`;
+    const response = await this.fetcher(url, {
+      method: "POST",
+      headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json" },
+      body: JSON.stringify({ message: this.buildMessage(token, message) }),
+    }).catch(() => null);
+    if (!response) return "error";
+    if (response.ok) return "ok";
+    const body = await response.text();
+    return response.status === 404 || DEAD_TOKEN_CODES.some((code) => body.includes(code)) ? "dead" : "error";
+  }
+
+  private buildMessage(token: string, message: PushMessage) {
+    return {
+      token,
+      notification: { title: message.title, body: message.body },
+      data: message.data,
+      android: {
+        priority: "HIGH",
+        ...(message.ttlMs ? { ttl: `${Math.round(message.ttlMs / 1000)}s` } : {}),
+        collapse_key: message.tag,
+        notification: {
+          channel_id: ANDROID_SOCIAL_CHANNEL,
+          tag: message.tag,
+          // Como un mensaje de WhatsApp: sonido, vibracion, aviso flotante
+          // y visible completo en la pantalla de bloqueo.
+          notification_priority: "PRIORITY_MAX",
+          visibility: "PUBLIC",
+          default_sound: true,
+          default_vibrate_timings: true,
+          default_light_settings: true,
+          notification_count: 1,
+          icon: "ic_stat_wordhive",
+          color: "#7C3AED",
+          click_action: "FLUTTER_NOTIFICATION_CLICK",
         },
-        // Navegadores (version web): icono de la Abejita y clic que abre la pagina justa.
-        webpush: {
-          notification: { icon: `${this.playUrl}/icons/Icon-192.png`, tag: message.tag, renotify: true },
-          fcmOptions: { link: webLinkFor(this.playUrl, message.data) },
-        },
-      });
-      response.responses.forEach((r, idx) => {
-        if (!r.success && r.error && DEAD_TOKEN_CODES.has(r.error.code)) invalidTokens.push(batch[idx]);
-      });
-    }
-    return { invalidTokens };
+      },
+      // Navegadores (version web): icono de la Abejita y clic que abre la pagina justa.
+      webpush: {
+        notification: { icon: `${this.playUrl}/icons/Icon-192.png`, tag: message.tag, renotify: true },
+        fcm_options: { link: webLinkFor(this.playUrl, message.data) },
+      },
+    };
   }
 }
 
@@ -92,7 +99,7 @@ export class DisabledPushSender implements IPushSender {
 
 /**
  * Lee la cuenta de servicio de FIREBASE_SERVICE_ACCOUNT (JSON tal cual o en
- * base64, lo que sea mas comodo de pegar en Render).
+ * base64, lo que sea mas comodo de pegar como secreto).
  */
 export function createPushSender(rawServiceAccount: string | undefined, playUrl: string): IPushSender {
   if (!rawServiceAccount?.trim()) {
@@ -101,11 +108,11 @@ export function createPushSender(rawServiceAccount: string | undefined, playUrl:
   }
   try {
     const raw = rawServiceAccount.trim();
-    const json = raw.startsWith("{") ? raw : Buffer.from(raw, "base64").toString("utf8");
-    const account = JSON.parse(json);
-    const app = initializeApp({ credential: cert(account), projectId: account.project_id }, "wordhive-push");
+    const json = raw.startsWith("{") ? raw : new TextDecoder().decode(Uint8Array.from(atob(raw), (c) => c.charCodeAt(0)));
+    const account = JSON.parse(json) as ServiceAccount;
+    if (!account.project_id || !account.client_email || !account.private_key) throw new Error("faltan campos");
     console.info(`[Push] FCM activo para el proyecto ${account.project_id}.`);
-    return new FcmPushSender(app, playUrl);
+    return new FcmPushSender(account.project_id, new GoogleAccessToken(account), playUrl);
   } catch (err) {
     console.error("[Push] FIREBASE_SERVICE_ACCOUNT invalido, push desactivado:", (err as Error).message);
     return new DisabledPushSender();

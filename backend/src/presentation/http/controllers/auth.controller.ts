@@ -1,4 +1,4 @@
-import { FastifyRequest, FastifyReply } from "fastify";
+import { HttpRequest, HttpReply } from "../server/http.types";
 import { RegisterUserUseCase } from "../../../application/use-cases/register-user.use-case";
 import { LoginUserUseCase } from "../../../application/use-cases/login-user.use-case";
 import { GuestLoginUseCase } from "../../../application/use-cases/guest-login.use-case";
@@ -21,7 +21,7 @@ export class AuthController {
     private readonly resetPinUseCase: ResetPinUseCase
   ) {}
 
-  register = async (req: FastifyRequest, reply: FastifyReply) => {
+  register = async (req: HttpRequest, reply: HttpReply) => {
     const body = registerSchema.parse(req.body);
     const result = await this.registerUseCase.execute(body);
     if (result.isFailure) {
@@ -33,7 +33,7 @@ export class AuthController {
     return reply.status(201).send(result.value);
   };
 
-  login = async (req: FastifyRequest, reply: FastifyReply) => {
+  login = async (req: HttpRequest, reply: HttpReply) => {
     const body = loginSchema.parse(req.body);
     const result = await this.loginUseCase.execute(body);
     if (result.isFailure) {
@@ -45,7 +45,7 @@ export class AuthController {
     return reply.status(200).send(result.value);
   };
 
-  guestLogin = async (req: FastifyRequest, reply: FastifyReply) => {
+  guestLogin = async (req: HttpRequest, reply: HttpReply) => {
     const body = guestLoginSchema.parse(req.body ?? {});
     const result = await this.guestLoginUseCase.execute(body);
     if (result.isFailure) {
@@ -57,7 +57,7 @@ export class AuthController {
     return reply.status(200).send(result.value);
   };
 
-  forgotPin = async (req: FastifyRequest, reply: FastifyReply) => {
+  forgotPin = async (req: HttpRequest, reply: HttpReply) => {
     const body = forgotPinSchema.parse(req.body);
     const result = await this.forgotPinUseCase.execute(body);
     if (result.isFailure) {
@@ -69,7 +69,7 @@ export class AuthController {
     return reply.status(200).send(result.value);
   };
 
-  resetPin = async (req: FastifyRequest, reply: FastifyReply) => {
+  resetPin = async (req: HttpRequest, reply: HttpReply) => {
     const body = resetPinSchema.parse(req.body);
     const result = await this.resetPinUseCase.execute(body);
     if (result.isFailure) {

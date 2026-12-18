@@ -1,12 +1,12 @@
-import { FastifyInstance } from "fastify";
+import { HttpRouter } from "../server/http.types";
 import { CategoryController } from "../controllers/category.controller";
 
 export async function categoryRoutes(
-  fastify: FastifyInstance,
+  app: HttpRouter,
   options: { categoryController: CategoryController; authMiddleware: any }
 ) {
   const { categoryController: c, authMiddleware } = options;
 
-  fastify.get("/", c.search);
-  fastify.post("/", { preHandler: [authMiddleware] }, c.create);
+  app.get("/", c.search);
+  app.post("/", { preHandler: [authMiddleware] }, c.create);
 }

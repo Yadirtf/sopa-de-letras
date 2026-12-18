@@ -1,4 +1,4 @@
-import { RedisRoomCache, CachedRoomState } from "../../infrastructure/cache/redis-room.cache";
+import { KvRoomCache, CachedRoomState } from "../../infrastructure/cache/kv-room.cache";
 import { WordSearchGeneratorService } from "../../domain/services/word-search-generator.service";
 
 export interface RematchVoteResult {
@@ -11,7 +11,7 @@ export interface RematchVoteResult {
 
 export class RoomRematchService {
   constructor(
-    private readonly roomCache: RedisRoomCache,
+    private readonly roomCache: KvRoomCache,
     private readonly generatorService: WordSearchGeneratorService
   ) {}
 

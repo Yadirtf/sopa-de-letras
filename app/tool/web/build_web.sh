@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Compila la version web de WordHive (Flutter) para publicarla en /jugar/ de
-# la landing. Lo usa el build de Render (render.yaml), y sirve igual en local:
+# la landing. Lo usa el despliegue a Cloudflare (GitHub Actions), y sirve igual en local:
 #
 #   bash app/tool/web/build_web.sh web/dist
 #
 # Deja la app en <destino>/jugar/. Si no hay `flutter` en el PATH descarga el
 # SDK estable indicado en FLUTTER_VERSION. Variables opcionales:
-#   PLAY_URL, API_URL, SOCKET_URL     enlaces y servidor (por defecto, Render)
+#   PLAY_URL, API_URL, SOCKET_URL     enlaces y servidor (por defecto, el mismo
+#                                     dominio desde el que se abre el juego)
 #   FIREBASE_WEB_CONFIG, FIREBASE_VAPID_KEY   avisos push con el navegador cerrado
 set -euo pipefail
 
@@ -26,7 +27,8 @@ if ! command -v flutter >/dev/null 2>&1; then
   git config --global --add safe.directory "$FLUTTER_HOME" >/dev/null 2>&1 || true
 fi
 
-DEFINES=(--dart-define=PLAY_URL="${PLAY_URL:-https://wordhive-landing.onrender.com/jugar}")
+DEFINES=()
+[ -n "${PLAY_URL:-}" ] && DEFINES+=(--dart-define=PLAY_URL="$PLAY_URL")
 [ -n "${API_URL:-}" ] && DEFINES+=(--dart-define=API_URL="$API_URL")
 [ -n "${SOCKET_URL:-}" ] && DEFINES+=(--dart-define=SOCKET_URL="$SOCKET_URL")
 if [ -n "${FIREBASE_WEB_CONFIG:-}" ] && [ -n "${FIREBASE_VAPID_KEY:-}" ]; then
@@ -39,7 +41,7 @@ flutter --disable-analytics >/dev/null 2>&1 || true
 flutter pub get
 # Sin CDN: CanvasKit y fuentes se sirven desde el propio sitio (redes de
 # colegios u oficinas a veces bloquean gstatic.com).
-flutter build web --release --no-web-resources-cdn --base-href /jugar/ "${DEFINES[@]}"
+flutter build web --release --no-web-resources-cdn --base-href /jugar/ ${DEFINES[@]+"${DEFINES[@]}"}
 
 rm -rf "$DEST/jugar"
 mkdir -p "$DEST/jugar"

@@ -1,4 +1,4 @@
-import { FastifyRequest, FastifyReply } from "fastify";
+import { HttpRequest, HttpReply } from "../server/http.types";
 import { PreviewWordSearchUseCase } from "../../../application/use-cases/preview-word-search.use-case";
 import { CreateWordSearchUseCase } from "../../../application/use-cases/create-word-search.use-case";
 import { GetMyWordSearchesUseCase } from "../../../application/use-cases/get-my-word-searches.use-case";
@@ -20,11 +20,11 @@ export class WordSearchEditorController {
     private readonly deleteUseCase: DeleteWordSearchUseCase
   ) {}
 
-  private getUserId(req: FastifyRequest): string | null {
+  private getUserId(req: HttpRequest): string | null {
     return req.user?.userId || (req.user as any)?.id || null;
   }
 
-  preview = async (req: FastifyRequest, reply: FastifyReply) => {
+  preview = async (req: HttpRequest, reply: HttpReply) => {
     const dto = previewWordSearchSchema.parse(req.body);
     const result = await this.previewUseCase.execute(dto);
 
@@ -37,7 +37,7 @@ export class WordSearchEditorController {
     return reply.status(200).send(result.value);
   };
 
-  create = async (req: FastifyRequest, reply: FastifyReply) => {
+  create = async (req: HttpRequest, reply: HttpReply) => {
     const userId = this.getUserId(req);
     if (!userId) {
       return reply.status(401).send({
@@ -58,7 +58,7 @@ export class WordSearchEditorController {
     return reply.status(201).send(result.value);
   };
 
-  getMy = async (req: FastifyRequest, reply: FastifyReply) => {
+  getMy = async (req: HttpRequest, reply: HttpReply) => {
     const userId = this.getUserId(req);
     if (!userId) {
       return reply.status(401).send({
@@ -78,7 +78,7 @@ export class WordSearchEditorController {
     return reply.status(200).send(result.value);
   };
 
-  update = async (req: FastifyRequest, reply: FastifyReply) => {
+  update = async (req: HttpRequest, reply: HttpReply) => {
     const userId = this.getUserId(req);
     if (!userId) {
       return reply.status(401).send({
@@ -100,7 +100,7 @@ export class WordSearchEditorController {
     return reply.status(200).send(result.value);
   };
 
-  delete = async (req: FastifyRequest, reply: FastifyReply) => {
+  delete = async (req: HttpRequest, reply: HttpReply) => {
     const userId = this.getUserId(req);
     if (!userId) {
       return reply.status(401).send({

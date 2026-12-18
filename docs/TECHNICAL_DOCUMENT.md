@@ -1,6 +1,8 @@
 # 🔤 WordHive — Sopa de Letras Multijugador
 ## Documento Técnico de Proyecto
 
+> **Actualización (diciembre 2026):** la infraestructura cambió. Render, PostgreSQL/Prisma, Redis, Fastify y la librería Socket.IO se reemplazaron por **Cloudflare Workers + Durable Objects** (API y tiempo real compatible con clientes Socket.IO) y **MongoDB Atlas**. Las menciones a la pila anterior en este documento son históricas; la arquitectura vigente y el despliegue están en [`DEPLOY_CLOUDFLARE.md`](DEPLOY_CLOUDFLARE.md).
+
 > **Versión:** 1.0.0  
 > **Fecha:** Octubre 2026  
 > **Estado:** Planificación / Diseño Inicial  

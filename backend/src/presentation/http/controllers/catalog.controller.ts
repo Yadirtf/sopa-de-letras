@@ -1,4 +1,4 @@
-import { FastifyRequest, FastifyReply } from "fastify";
+import { HttpRequest, HttpReply } from "../server/http.types";
 import { GetCatalogListUseCase } from "../../../application/use-cases/get-catalog-list.use-case";
 import { GetWordSearchDetailUseCase } from "../../../application/use-cases/get-word-search-detail.use-case";
 import { catalogQuerySchema, wordSearchIdParamSchema } from "../schemas/catalog.schemas";
@@ -9,7 +9,7 @@ export class CatalogController {
     private readonly getWordSearchDetailUseCase: GetWordSearchDetailUseCase
   ) {}
 
-  getCatalog = async (req: FastifyRequest, reply: FastifyReply) => {
+  getCatalog = async (req: HttpRequest, reply: HttpReply) => {
     const query = catalogQuerySchema.parse(req.query);
     const result = await this.getCatalogListUseCase.execute(query);
 
@@ -23,7 +23,7 @@ export class CatalogController {
     return reply.status(200).send(result.value);
   };
 
-  getWordSearchDetail = async (req: FastifyRequest, reply: FastifyReply) => {
+  getWordSearchDetail = async (req: HttpRequest, reply: HttpReply) => {
     const params = wordSearchIdParamSchema.parse(req.params);
     const result = await this.getWordSearchDetailUseCase.execute(params.id);
 

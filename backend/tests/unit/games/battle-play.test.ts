@@ -3,7 +3,7 @@ import { BattleLobbyService } from "../../../src/games/battle/application/battle
 import { BattlePlayService } from "../../../src/games/battle/application/battle-play.service";
 import { BattleLock } from "../../../src/games/battle/application/battle-lock";
 import { viewFor } from "../../../src/games/battle/application/battle-views";
-import { InMemoryBattleMatchStore } from "../../../src/games/battle/infrastructure/redis-battle-match.store";
+import { InMemoryBattleMatchStore } from "../../../src/games/battle/infrastructure/kv-battle-match.store";
 import { BattleMatch } from "../../../src/games/battle/domain/battle-match.types";
 import { unitCells } from "../../../src/games/battle/domain/battle-board";
 import { skipTurn } from "../../../src/games/battle/domain/battle-turns";

@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { BattleLobbyService } from "../../../src/games/battle/application/battle-lobby.service";
 import { BattleLock } from "../../../src/games/battle/application/battle-lock";
 import { BattleRoomReader } from "../../../src/games/battle/application/battle-room-reader";
-import { InMemoryBattleMatchStore } from "../../../src/games/battle/infrastructure/redis-battle-match.store";
+import { InMemoryBattleMatchStore } from "../../../src/games/battle/infrastructure/kv-battle-match.store";
 import { InviteFriendToRoomUseCase } from "../../../src/application/use-cases/invite-friend-to-room.use-case";
 import { NotificationDispatcher } from "../../../src/application/services/notification-dispatcher.service";
 import { createSocialWorld, profile, befriend } from "../application/social.fakes";

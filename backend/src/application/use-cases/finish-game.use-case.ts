@@ -1,5 +1,5 @@
 import { IRoomRepository } from "../../domain/repositories/room.repository.interface";
-import { RedisRoomCache } from "../../infrastructure/cache/redis-room.cache";
+import { KvRoomCache } from "../../infrastructure/cache/kv-room.cache";
 import { PodiumItemDto } from "../dtos/room.dto";
 import { NotificationDispatcher } from "../services/notification-dispatcher.service";
 
@@ -9,7 +9,7 @@ const ACHIEVEMENT_MAX_RANK = 3;
 export class FinishGameUseCase {
   constructor(
     private readonly roomRepo: IRoomRepository,
-    private readonly roomCache: RedisRoomCache,
+    private readonly roomCache: KvRoomCache,
     private readonly notifier?: NotificationDispatcher
   ) {}
 
@@ -47,7 +47,7 @@ export class FinishGameUseCase {
       };
     });
 
-    // Persist results into PostgreSQL
+    // Persist results into MongoDB
     try {
       await this.roomRepo.updateStatus(state.id, 'FINISHED', state.startedAt ? new Date(state.startedAt) : undefined, new Date());
       await this.roomRepo.saveMatchResults(

@@ -1,0 +1,36 @@
+// WordHive en Cloudflare: un solo Worker sirve la landing (/), el juego web
+// (/jugar/) y el backend (/api, /socket.io, /health). El backend corre dentro
+// del Durable Object WordHiveHub (SQLite, disponible en el plan gratuito).
+// Documentacion: https://developers.cloudflare.com/workers/wrangler/configuration/
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "creathorx",
+  "main": "src/platform/cloudflare/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+
+  // La web compilada (vite + Flutter) queda en ../web/dist antes de desplegar.
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "none",
+    "run_worker_first": ["/api/*", "/socket.io/*", "/health"]
+  },
+
+  "durable_objects": {
+    "bindings": [{ "name": "HUB", "class_name": "WordHiveHub" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["WordHiveHub"] }],
+
+  // Variables publicas. Los datos sensibles van como secretos (ver docs/DEPLOY_CLOUDFLARE.md):
+  // MONGODB_URI, JWT_SECRET, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM, FIREBASE_SERVICE_ACCOUNT
+  "vars": {
+    "NODE_ENV": "production",
+    "MONGODB_DB": "wordhive",
+    "JWT_ACCESS_EXPIRY": "7d",
+    "JWT_REFRESH_EXPIRY": "30d"
+  }
+}

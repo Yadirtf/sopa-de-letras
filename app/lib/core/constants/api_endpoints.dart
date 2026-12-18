@@ -3,30 +3,25 @@ import 'package:flutter/foundation.dart';
 abstract class ApiEndpoints {
   static const String _envApiUrl = String.fromEnvironment('API_URL');
   static const String _envSocketUrl = String.fromEnvironment('SOCKET_URL');
+  // Dominio del Worker de Cloudflare (p. ej. https://creathorx.tu-subdominio.workers.dev).
+  static const String _envPublicUrl = String.fromEnvironment('PUBLIC_URL');
 
-  // Base URL configurable: prioridad a variable de entorno, luego localhost/10.0.2.2 en debug, y Render en prod
-  static String get baseUrl {
-    if (_envApiUrl.isNotEmpty) return _envApiUrl;
+  /// Servidor de WordHive. En la web es el mismo dominio desde el que se abrió
+  /// el juego (landing, juego y backend viven juntos en Cloudflare); en la APK
+  /// llega por `--dart-define=PUBLIC_URL`; en debug, `wrangler dev` (puerto 8787).
+  static String get serverUrl {
+    if (_envPublicUrl.isNotEmpty) return _envPublicUrl.replaceAll(RegExp(r'/+$'), '');
     if (kDebugMode) {
-      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-        return 'http://10.0.2.2:3000/api/v1';
-      }
-      return 'http://localhost:3000/api/v1';
+      final isAndroid = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+      return isAndroid ? 'http://10.0.2.2:8787' : 'http://localhost:8787';
     }
-    return 'https://wordhive-api.onrender.com/api/v1';
+    return kIsWeb ? Uri.base.origin : 'http://localhost:8787';
   }
+
+  static String get baseUrl => _envApiUrl.isNotEmpty ? _envApiUrl : '$serverUrl/api/v1';
 
   // WebSocket Server URL para tiempo real
-  static String get socketUrl {
-    if (_envSocketUrl.isNotEmpty) return _envSocketUrl;
-    if (kDebugMode) {
-      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-        return 'http://10.0.2.2:3000';
-      }
-      return 'http://localhost:3000';
-    }
-    return 'https://wordhive-api.onrender.com';
-  }
+  static String get socketUrl => _envSocketUrl.isNotEmpty ? _envSocketUrl : serverUrl;
 
   // Autenticación
   static const String register = '/auth/register';

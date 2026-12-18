@@ -1,4 +1,4 @@
-import { RedisRoomCache, CachedRoomState } from "../../infrastructure/cache/redis-room.cache";
+import { KvRoomCache, CachedRoomState } from "../../infrastructure/cache/kv-room.cache";
 
 /** Tiempo que el lobby le guarda el puesto a quien se quedo sin internet. */
 export const RECONNECT_GRACE_MS = 90_000;
@@ -16,7 +16,7 @@ export class RoomConnectionService {
   private readonly pendingRemovals = new Map<string, ReturnType<typeof setTimeout>>();
 
   constructor(
-    private readonly roomCache: RedisRoomCache,
+    private readonly roomCache: KvRoomCache,
     private readonly graceMs: number = RECONNECT_GRACE_MS
   ) {}
 

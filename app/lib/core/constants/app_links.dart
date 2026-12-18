@@ -1,9 +1,11 @@
-/// Enlaces públicos de WordHive: la versión web vive en `/jugar` de la landing.
+import 'api_endpoints.dart';
+
+/// Enlaces públicos de WordHive: la versión web vive en `/jugar` del mismo
+/// dominio que el servidor (Cloudflare), salvo que se indique `PLAY_URL`.
 abstract class AppLinks {
-  static const String playUrl = String.fromEnvironment(
-    'PLAY_URL',
-    defaultValue: 'https://wordhive-landing.onrender.com/jugar',
-  );
+  static const String _envPlayUrl = String.fromEnvironment('PLAY_URL');
+
+  static String get playUrl => _envPlayUrl.isNotEmpty ? _envPlayUrl : '${ApiEndpoints.serverUrl}/jugar';
 
   /// Enlace de invitación a una sala: abre la web y entra directo al lobby.
   static String room(String code) => '$playUrl/room/${code.toUpperCase()}';
