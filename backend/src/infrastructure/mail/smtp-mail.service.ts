@@ -3,6 +3,9 @@ import { IMailService, SendMailOptions } from "../../domain/services/mail.servic
 import { MailQueue } from "./mail-queue";
 import { otpMail, pinChangedMail, RenderedMail, welcomeMail } from "./mail-templates";
 
+/** Ultimo resultado del correo, para /health (sin datos personales). */
+export const mailStatus: { lastSentAt: string | null; lastError: string | null } = { lastSentAt: null, lastError: null };
+
 export interface SmtpConfig {
   host: string;
   port: number;
@@ -30,7 +33,14 @@ export class SmtpMailService implements IMailService {
     }
     this.queue.enqueue({
       description: `"${options.subject}" -> ${options.to.value}`,
-      send: () => this.deliver(options),
+      send: () =>
+        this.deliver(options).then(
+          () => Object.assign(mailStatus, { lastSentAt: new Date().toISOString(), lastError: null }),
+          (err: Error) => {
+            mailStatus.lastError = `${new Date().toISOString()} ${err?.message ?? err}`;
+            throw err;
+          }
+        ),
     });
   }
 
