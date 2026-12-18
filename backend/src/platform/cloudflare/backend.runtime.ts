@@ -1,6 +1,7 @@
 import { Env, loadEnv } from "../../config/env";
 import { configureRoomLinks } from "../../application/common/room-links";
 import { MongoConnection } from "../../infrastructure/database/mongo/mongo.connection";
+import { mailStatus } from "../../infrastructure/mail/smtp-mail.service";
 import { createPushSender } from "../../infrastructure/push/fcm-push.sender";
 import { RealtimeServer } from "../../infrastructure/websocket/realtime/realtime.server";
 import { HttpApp } from "../../presentation/http/server/http-app";
@@ -57,6 +58,10 @@ export async function healthReport(runtime: BackendRuntime): Promise<Record<stri
     status: database === "ok" ? "ok" : "degraded",
     database,
     push: runtime.pushEnabled ? "activo" : "sin credenciales de Firebase",
+    mail: {
+      smtp: runtime.env.SMTP_HOST ? `${runtime.env.SMTP_HOST}:${runtime.env.SMTP_PORT}` : "sin configurar",
+      ...mailStatus,
+    },
     realtimeConnections: runtime.realtime.connectionCount,
     timestamp: new Date().toISOString(),
   };
